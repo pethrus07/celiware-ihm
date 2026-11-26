@@ -30,6 +30,9 @@ O que existe e como funciona: [ARQUITETURA.md](ARQUITETURA.md).
    regras antigas ficam no projeto migrado; aviso na tela quando a planta não abre (modo de
    socorro); depois de cancelar a atualização imediata, 24 h sem nenhuma oferta.
 
+5. **Divulgação do site** (Pedro e cliente): Search Console, Bing, nome na Play, páginas de
+   busca e canais com `utm_source`. Plano, metas e o comando dos números em `docs/DIVULGACAO.md`.
+
 ## Depois
 
 - **Faixa de status completa na tela em operação:** estado da máquina, equipamento e hora da

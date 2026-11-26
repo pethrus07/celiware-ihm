@@ -182,6 +182,10 @@ endereço que não existe cai no `404.html`. Publicar, da raiz do repositório:
 & "$HOME\Projetos\manutencao-xps\cf.ps1" usar pessoal npx wrangler deploy
 ```
 
+Desde 26/11/2026 um Worker de poucas linhas (`worker/index.js`, `run_worker_first`) roda antes
+dos arquivos só para levar `www.wareiot.com.br` a `wareiot.com.br` (301); a zona tem "Always Use
+HTTPS" ligado. Plano de divulgação e números: `docs/DIVULGACAO.md`.
+
 Endereço provisório: `https://ware-iot.ryzecode.workers.dev`. Os `_headers`
 valem igual (cabeçalhos de segurança, cache, `noindex` neste README).
 

@@ -1,15 +1,19 @@
 // Site do Ware IoT (pasta site/) no Cloudflare, conta pessoal do Pedro.
 // Publicar: manutencao-xps/cf.ps1 usar pessoal npx wrangler deploy
 // (ver site/README.md, "Publicar no Cloudflare"). Só a pasta site/ vai ao ar.
+// worker/index.js roda antes dos arquivos só para levar www.wareiot.com.br ao endereço principal.
 {
   "name": "ware-iot",
   "account_id": "642a4a3988033760c46abb97c122e0dd",
   "compatibility_date": "2026-10-12",
+  "main": "worker/index.js",
   "observability": {
     "enabled": true
   },
   "assets": {
     "directory": "site",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
   }
 }

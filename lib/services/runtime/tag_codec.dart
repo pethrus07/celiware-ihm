@@ -134,6 +134,9 @@ class TagCodec {
         return _to32(v & 0xFFFFFFFF, tag.byteOrder);
       case TagDataType.float32:
         final bd = ByteData(4)..setFloat32(0, raw.toDouble());
+        // Número que não cabe em 32 bits vira "infinito" ao converter: iria
+        // para o equipamento um valor que ninguém digitou.
+        if (bd.getFloat32(0).isInfinite) throw TagValueError('"${tag.name}" não aceita um número tão grande');
         return _to32(bd.getUint32(0), tag.byteOrder);
     }
   }

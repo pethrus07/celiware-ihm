@@ -79,7 +79,7 @@ class ProbeResult {
 /// um projeto duplicado traz o mesmo CLP com outro id, e uma segunda
 /// conexão TCP derrubaria o CLP que só aceita uma.
 class HmiRuntime {
-  HmiRuntime({ModbusClient Function(Device)? clientFactory})
+  HmiRuntime({ModbusClient Function(Device)? clientFactory, this.staleAfter})
       : _clientFactory = clientFactory ?? DeviceSession.defaultClientFactory {
     _releaseTimer = Timer.periodic(const Duration(seconds: 1), (_) => _retryReleases());
   }
@@ -87,6 +87,11 @@ class HmiRuntime {
   static final Logger _log = Logger('HmiRuntime');
 
   final ModbusClient Function(Device) _clientFactory;
+
+  /// Idade a partir da qual uma leitura guardada não vale mais como atual
+  /// quando a varredura recomeça. Nulo: o padrão de cada sessão
+  /// ([DeviceSession.staleLimit]); os testes passam um prazo curto.
+  final Duration? staleAfter;
   final TagStore store = TagStore();
 
   Project _project = const Project();
@@ -340,6 +345,7 @@ class HmiRuntime {
         store: store,
         clientFactory: _clientFactory,
         driverFactory: d.isCalc ? (_) => CalcDriver(store: store, project: () => _project) : null,
+        staleAfter: staleAfter,
       );
 
   // ── Ciclo de vida do app ─────────────────────────────────────────────────────

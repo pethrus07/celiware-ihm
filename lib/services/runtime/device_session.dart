@@ -15,6 +15,7 @@ import '../../models/tag.dart';
 import '../demo/demo_process.dart';
 import '../net/local_network.dart';
 import 'drivers/device_driver.dart';
+import 'tag_codec.dart';
 import 'tag_store.dart';
 
 /// Saúde da comunicação com um equipamento, para o selo na interface.
@@ -25,6 +26,7 @@ class DeviceHealth {
     this.message = '',
     this.lastScanMs,
     this.blocks = 0,
+    this.lastOkAt,
   });
 
   final ModbusLinkState link;
@@ -37,6 +39,10 @@ class DeviceHealth {
 
   /// Quantas leituras cada varredura faz (depois do agrupamento).
   final int blocks;
+
+  /// Quando terminou a última varredura boa — a tela mostra "última leitura
+  /// 14:32:05" ao lado do motivo da queda. Nulo: nunca leu.
+  final DateTime? lastOkAt;
 
   bool get online => link == ModbusLinkState.connected && message.isEmpty;
 }
@@ -53,7 +59,15 @@ class DeviceHealth {
 ///     ficam [TagQuality.commLost] mantendo o último valor, e o laço tenta de
 ///     novo com espera crescente (1 s, 2 s, 4 s… até 10 s) para não martelar
 ///     uma rede que caiu;
-///   • saúde da conexão para o selo (online, tempo da varredura, leituras).
+///   • **erro que nenhum protocolo previu** (resposta que o driver não soube
+///     ler) → tratado igual a uma queda: sem isso o laço morria calado e a
+///     tela ficava parada no último valor, como se fosse o de agora;
+///   • **valor velho não é valor atual**: ao voltar a ler (tela reaberta, app
+///     de volta do segundo plano), a leitura guardada há mais de
+///     [staleLimit] deixa de ser "boa" e espera a leitura nova
+///     ([TagReading.expire]) — o valor fica à vista, esmaecido;
+///   • saúde da conexão para o selo (online, tempo da varredura, leituras,
+///     hora da última varredura boa).
 ///
 /// Escritas passam pelo mesmo driver (o transporte serializa com as leituras)
 /// e acordam o laço para o resultado aparecer na hora.
@@ -63,6 +77,7 @@ class DeviceSession {
     required this.store,
     ModbusClient Function(Device)? clientFactory,
     DeviceDriver Function(Device)? driverFactory,
+    this.staleAfter,
   })  : _device = device,
         _driverFactory = driverFactory ??
             ((d) => DeviceDriver.forDevice(d, clientFactory: clientFactory ?? defaultClientFactory)) {
@@ -77,6 +92,19 @@ class DeviceSession {
   Device _device;
   late DeviceDriver _driver;
   List<Tag> _tags = const [];
+
+  /// Prazo fixo para [staleLimit] (nulo: o padrão, pela varredura).
+  final Duration? staleAfter;
+
+  /// Idade a partir da qual uma leitura guardada já não vale como atual
+  /// quando a varredura recomeça: três ciclos, com piso de 3 s (trocar de
+  /// tela e voltar em seguida não pisca).
+  Duration get staleLimit {
+    final fixed = staleAfter;
+    if (fixed != null) return fixed;
+    final cycles = Duration(milliseconds: _device.pollMs * 3);
+    return cycles > const Duration(seconds: 3) ? cycles : const Duration(seconds: 3);
+  }
 
   bool _running = false;
   bool _disposed = false;
@@ -137,6 +165,9 @@ class DeviceSession {
     final before = _tags;
     _tags = List.unmodifiable(tags);
     _driver.tagsChanged(before, _tags);
+    // Variável que volta a ser lida (outra tela a mostrava antes).
+    final known = {for (final t in before) t.id};
+    _expireOld(_running ? _tags.where((t) => !known.contains(t.id)) : const []);
     if (tags.isEmpty) {
       _setHealth(link: _driver.state.value, blocks: 0);
     }
@@ -161,6 +192,7 @@ class DeviceSession {
   void start() {
     if (_running || _disposed) return;
     _running = true;
+    _expireOld(_tags);
     if (_device.isDemo) DemoRegistry.forDevice(_device.id).start();
     // Cada start ganha uma geração; um laço antigo que ainda esteja no meio
     // de uma leitura percebe que foi substituído e termina sozinho — sem isso
@@ -190,6 +222,20 @@ class DeviceSession {
     if (w != null && !w.isCompleted) w.complete();
   }
 
+  /// Leituras guardadas de [tags] que já passaram de [staleLimit] deixam de
+  /// ser "boas" até a varredura trazer a nova. Só em driver que pergunta:
+  /// o de assinatura (MQTT, mensagem crua) tem a regra própria de "sem
+  /// mensagem há mais de…".
+  void _expireOld(Iterable<Tag> tags) {
+    if (!_driver.reportsScanTime) return;
+    final limit = DateTime.now().subtract(staleLimit);
+    for (final t in tags) {
+      final r = store.read(t.id);
+      final at = r.at;
+      if (r.isGood && at != null && at.isBefore(limit)) store.publish(t.id, r.expire());
+    }
+  }
+
   Future<void> _loop(int generation) async {
     bool current() => _running && !_disposed && generation == _generation;
     while (current()) {
@@ -203,14 +249,19 @@ class DeviceSession {
     }
   }
 
+  /// Espera [d] (nulo: até alguém acordar). O relógio é cancelado quando a
+  /// espera acaba antes: parar a sessão não deixa temporizador para trás
+  /// (a espera de 10 s depois de uma queda ficava viva com a tela fechada).
   Future<void> _sleep(Duration? d) async {
-    _wake = Completer<void>();
-    if (d == null) {
-      await _wake!.future;
-    } else {
-      await Future.any([_wake!.future, Future<void>.delayed(d)]);
-    }
-    _wake = null;
+    final w = _wake = Completer<void>();
+    final timer = d == null
+        ? null
+        : Timer(d, () {
+            if (!w.isCompleted) w.complete();
+          });
+    await w.future;
+    timer?.cancel();
+    if (identical(_wake, w)) _wake = null;
   }
 
   /// Uma varredura completa. Devolve quanto esperar até a próxima.
@@ -221,20 +272,32 @@ class DeviceSession {
     try {
       final reads = await driver.scan(tags, store, stillCurrent: () => current() && identical(driver, _driver));
       _failures = 0;
-      _setHealth(link: driver.state.value, lastScanMs: driver.reportsScanTime ? sw.elapsedMilliseconds : null, blocks: reads);
+      _setHealth(link: driver.state.value, lastScanMs: driver.reportsScanTime ? sw.elapsedMilliseconds : null, blocks: reads, lastOkAt: DateTime.now());
       return Duration(milliseconds: _device.pollMs);
     } on CommError catch (e) {
-      _failures++;
       _log.warning('${_device.name}: ${e.message}');
-      for (final t in tags) {
-        final current = store.read(t.id);
-        if (current.quality == TagQuality.addressError || current.quality == TagQuality.configError) continue;
-        store.publish(t.id, current.degrade(TagQuality.commLost, e.userMessage));
-      }
-      _setHealth(link: driver.state.value, message: e.userMessage);
-      final seconds = [1, 2, 4, 8, 10][(_failures - 1).clamp(0, 4)];
-      return Duration(seconds: seconds);
+      return _failed(driver, tags, e.userMessage);
+    } catch (e, st) {
+      // Defeito de driver (resposta que ele não soube ler, estado
+      // impossível). Sem isto o laço morria aqui e os valores ficavam
+      // "bons" para sempre, parados.
+      _log.severe('${_device.name}: erro inesperado na varredura: $e', e, st);
+      return _failed(driver, tags, UnexpectedCommError.text);
     }
+  }
+
+  /// A varredura falhou: o que estava na tela fica, marcado "sem
+  /// comunicação" com o motivo, e a próxima tentativa espera mais.
+  Duration _failed(DeviceDriver driver, List<Tag> tags, String userMessage) {
+    _failures++;
+    for (final t in tags) {
+      final current = store.read(t.id);
+      if (current.quality == TagQuality.addressError || current.quality == TagQuality.configError) continue;
+      store.publish(t.id, current.degrade(TagQuality.commLost, userMessage));
+    }
+    _setHealth(link: driver.state.value, message: userMessage);
+    final seconds = [1, 2, 4, 8, 10][(_failures - 1).clamp(0, 4)];
+    return Duration(seconds: seconds);
   }
 
   // ── Leitura avulsa ───────────────────────────────────────────────────────────
@@ -247,13 +310,29 @@ class DeviceSession {
   // ── Escrita ──────────────────────────────────────────────────────────────────
 
   /// Grava [value] na variável. Lança [TagValueError] (valor inválido) ou
-  /// [CommError] (equipamento recusou / sem conexão) — a tela mostra.
+  /// [CommError] (equipamento recusou / sem conexão) — a tela mostra. Um
+  /// erro que não é nenhum dos dois (defeito de driver) sai como
+  /// [UnexpectedCommError], para quem chamou nunca ficar sem resposta.
+  ///
+  /// **Um pedido por escrita**: nada aqui tenta de novo. Sem resposta, o
+  /// erro vem com [CommError.uncertain] e quem decide repetir é a pessoa.
   Future<void> write(Tag tag, Object value) async {
-    await _driver.write(tag, value);
-    wake();
+    try {
+      await _driver.write(tag, value);
+    } on TagValueError {
+      rethrow;
+    } on CommError {
+      rethrow;
+    } catch (e, st) {
+      _log.severe('${_device.name}: erro inesperado ao gravar "${tag.name}": $e', e, st);
+      throw UnexpectedCommError('$e');
+    } finally {
+      // Deu certo ou não, a tela mostra logo o que o equipamento tem.
+      wake();
+    }
   }
 
-  void _setHealth({required ModbusLinkState link, String message = '', int? lastScanMs, int? blocks}) {
+  void _setHealth({required ModbusLinkState link, String message = '', int? lastScanMs, int? blocks, DateTime? lastOkAt}) {
     if (_disposed) return;
     final prev = health.value;
     health.value = DeviceHealth(
@@ -261,6 +340,7 @@ class DeviceSession {
       message: message,
       lastScanMs: lastScanMs ?? prev.lastScanMs,
       blocks: blocks ?? prev.blocks,
+      lastOkAt: lastOkAt ?? prev.lastOkAt,
     );
   }
 

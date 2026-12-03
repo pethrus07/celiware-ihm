@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:logging/logging.dart';
 
 import '../../app/app_scope.dart';
 import '../../core/comm/comm_error.dart';
@@ -16,8 +17,28 @@ import 'hmi_frame.dart';
 ///   2. [HmiScreenContext.confirmWrites] → pergunta "de X para Y?";
 ///   3. grava e dá retorno tátil;
 ///   4. falhou → mensagem clara na parte de baixo (motivo real, sem jargão).
+///
+/// **Um toque, uma escrita.** Enquanto um comando para uma variável está em
+/// andamento (com a pergunta aberta ou esperando o equipamento), outro toque
+/// na mesma variável não faz nada: dedo de luva que encosta duas vezes não
+/// abre duas perguntas nem manda dois pedidos ao CLP.
+///
+/// **"Não gravou" só quando é certo.** Sem resposta do equipamento
+/// ([CommError.uncertain]) o pedido pode ter chegado: a mensagem diz que não
+/// houve confirmação e manda conferir o valor antes de repetir.
 class WriteActions {
   WriteActions._();
+
+  static final Logger _log = Logger('WriteActions');
+
+  /// Variáveis com um comando em andamento, por runtime (o comando morre
+  /// junto com o runtime que o mandou; nada fica preso entre um e outro).
+  static final Expando<Set<String>> _busyOf = Expando('comandos em andamento');
+
+  /// O que dizer quando a escrita falhou.
+  static String failureText(CommError e) => e.uncertain
+      ? 'Sem confirmação: ${e.userMessage}. Confira o valor antes de repetir.'
+      : 'Não gravou: ${e.userMessage}.';
 
   static Future<bool> write(
     BuildContext context, {
@@ -43,18 +64,26 @@ class WriteActions {
       _toast(messenger, '"${tag.name}" está marcada como só leitura.');
       return false;
     }
-    if (askConfirmation && screen.confirmWrites) {
-      final ok = await confirm(context, title: tag.name, message: description);
-      if (!ok || !context.mounted) return false;
-    }
+    final busy = _busyOf[scope.runtime] ??= {};
+    if (!busy.add(tag.id)) return false;
     try {
+      if (askConfirmation && screen.confirmWrites) {
+        final ok = await confirm(context, title: tag.name, message: description);
+        if (!ok || !context.mounted) return false;
+      }
       await scope.runtime.write(tag.id, value);
       HapticFeedback.lightImpact();
       return true;
     } on TagValueError catch (e) {
       _toast(messenger, e.message, error: true);
     } on CommError catch (e) {
-      _toast(messenger, 'Não gravou: ${e.userMessage}.', error: true);
+      _toast(messenger, failureText(e), error: true);
+    } catch (e, st) {
+      // Nada pode falhar em silêncio num comando: quem tocou precisa saber.
+      _log.severe('Erro inesperado ao gravar "${tag.name}": $e', e, st);
+      _toast(messenger, failureText(const UnexpectedCommError('')), error: true);
+    } finally {
+      busy.remove(tag.id);
     }
     return false;
   }
@@ -218,7 +247,9 @@ class _NumberPadState extends State<NumberPad> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(child: _PadKey(label: '⌫', onTap: () => _key('⌫'), dim: true)),
+                // Ícone, não o caractere "⌫": ele não existe na fonte do app e
+                // dependia da fonte do aparelho (onde falta, vira um quadrado).
+                Expanded(child: _PadKey(label: '⌫', icon: Icons.backspace_outlined, tooltip: 'Apagar o último dígito', onTap: () => _key('⌫'), dim: true)),
                 const SizedBox(width: 8),
                 Expanded(
                   flex: 2,
@@ -237,13 +268,21 @@ class _NumberPadState extends State<NumberPad> {
 }
 
 class _PadKey extends StatelessWidget {
-  const _PadKey({required this.label, required this.onTap, this.dim = false});
+  const _PadKey({required this.label, required this.onTap, this.dim = false, this.icon, this.tooltip});
   final String label;
   final VoidCallback onTap;
   final bool dim;
 
+  /// Desenho no lugar do [label] (que continua sendo a chave da tecla).
+  final IconData? icon;
+
+  /// Nome da tecla para o leitor de tela, quando ela é só um desenho.
+  final String? tooltip;
+
   @override
   Widget build(BuildContext context) {
+    final color = dim ? Ind.textDim : Ind.text;
+    final face = icon == null ? Text(label, style: Ind.number(24, color: color)) : Icon(icon, size: 26, color: color, semanticLabel: tooltip);
     return SizedBox(
       height: 56,
       child: Material(
@@ -253,7 +292,7 @@ class _PadKey extends StatelessWidget {
           key: ValueKey('tecla-$label'),
           borderRadius: BorderRadius.circular(Ind.radiusSmall),
           onTap: onTap,
-          child: Center(child: Text(label, style: Ind.number(24, color: dim ? Ind.textDim : Ind.text))),
+          child: Center(child: face),
         ),
       ),
     );

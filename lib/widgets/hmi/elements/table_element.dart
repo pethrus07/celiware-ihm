@@ -235,6 +235,8 @@ class TableValueRow extends StatelessWidget {
   Widget _row(BuildContext context, HmiScreenContext screen, Tag t, TagReading r, AlarmEntry? alarm) {
     final big = extent >= 34;
     final lost = r.quality == TagQuality.commLost;
+    // Também o valor de uma visita anterior, esperando a leitura nova.
+    final old = r.isStale;
     final broken = r.quality == TagQuality.addressError || r.quality == TagQuality.configError;
     final editable = screen.canOperate && TableElement.editableRow(t);
 
@@ -258,7 +260,7 @@ class TableValueRow extends StatelessWidget {
       ]);
     } else {
       value = FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: _value(t, r.value, big));
-      if (lost) value = Opacity(opacity: 0.38, child: value);
+      if (old) value = Opacity(opacity: 0.38, child: value);
     }
 
     final row = Container(

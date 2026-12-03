@@ -239,7 +239,9 @@ class HmiFrame extends StatelessWidget {
     final bw = missing || broken ? 1.6 : (alarm != null ? 2.0 : 1.2);
 
     Widget body = child;
-    if (lost) body = Opacity(opacity: 0.38, child: body);
+    // Esmaecido também o valor de uma visita anterior que ainda espera a
+    // leitura nova: valor velho nunca aparece como atual.
+    if (lost || (!missing && r.isStale)) body = Opacity(opacity: 0.38, child: body);
     final content = missing
         ? _missingNotice()
         : broken

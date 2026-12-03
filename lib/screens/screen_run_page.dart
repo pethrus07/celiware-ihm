@@ -103,16 +103,27 @@ class _ScreenRunPageState extends State<ScreenRunPage> {
                     key: _linkKey,
                     alignment: Alignment.centerLeft,
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
+                    // Altura fixa: o aviso da última leitura aparece e some
+                    // sem empurrar a tela. Os selos rolam de lado; a hora
+                    // fica presa à direita, sempre à vista.
+                    child: SizedBox(
+                      height: 32,
                       child: Row(children: [
-                        if (screen.readOnly) ...[
-                          Icon(Icons.visibility_outlined, size: 16, color: Ind.textDim),
-                          const SizedBox(width: 4),
-                          Text('Só acompanhamento', style: TextStyle(color: Ind.textDim, fontSize: 12)),
-                          const SizedBox(width: 10),
-                        ],
-                        for (final d in devices) Padding(padding: const EdgeInsets.only(right: 6), child: LinkChip(device: d)),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(children: [
+                              if (screen.readOnly) ...[
+                                Icon(Icons.visibility_outlined, size: 16, color: Ind.textDim),
+                                const SizedBox(width: 4),
+                                Text('Só acompanhamento', style: TextStyle(color: Ind.textDim, fontSize: 12)),
+                                const SizedBox(width: 10),
+                              ],
+                              for (final d in devices) Padding(padding: const EdgeInsets.only(right: 6), child: LinkChip(device: d)),
+                            ]),
+                          ),
+                        ),
+                        LastReadNote(devices: devices),
                       ]),
                     ),
                   ),

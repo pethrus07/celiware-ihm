@@ -159,7 +159,7 @@ abstract final class Oee {
     if (r.quality == TagQuality.addressError || r.quality == TagQuality.configError) {
       return OeePart(OeeState.error, message: r.message);
     }
-    final stale = r.quality == TagQuality.commLost;
+    final stale = r.isStale;
     final raw = r.value is List ? (r.value as List).firstOrNull : r.value;
     if (raw == null) return OeePart(stale ? OeeState.stale : OeeState.waiting);
     if (raw is! num) return const OeePart(OeeState.error, message: 'Não é número');

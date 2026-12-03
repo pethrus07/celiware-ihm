@@ -83,7 +83,7 @@ flutter test      # protocolos, sockets reais em localhost, codec, runtime, tela
 flutter analyze   # tem de responder "No issues found"
 ```
 
-Não há CI.
+O GitHub Actions roda os dois a cada push e a cada pull request (`.github/workflows/ci.yml`).
 
 ## Pastas
 
@@ -113,7 +113,10 @@ técnica completa está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md). O que vem
 ## Decisões e limites conhecidos
 
 - O app nunca é função de segurança da máquina. Regras entre máquinas só propõem a ação.
-- Sem comunicação, o valor fica esmaecido no último lido, nunca vira zero.
+- Sem comunicação, o valor fica esmaecido no último lido, nunca vira zero, e a tela mostra a
+  hora da última leitura.
+- Escrita sem resposta do equipamento sai como "Sem confirmação", não como "Não gravou", e o
+  app não repete o comando sozinho.
 - Escopo: só o que vive dentro do app. Sem login, servidor, nuvem ou licenças.
 - Nenhum protocolo novo (S7, OPC UA, MQTT, serial, HTTP, câmera) foi testado em equipamento
   real até 01/11/2026; só contra simuladores e servidores de teste.

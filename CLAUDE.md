@@ -17,7 +17,7 @@ a ficha da Play (`docs/loja/`) e o simulador (`sim/`).
   `PUBLICACAO.md` (roteiro da Play) e `loja/formularios.md`. Referências a eles no código são históricas.
 - `docs/SIMULACAO.md` — testar sem hardware (demonstração, simulador Python, celular por Wi-Fi, vídeo).
 - `docs/PESQUISA-UI-UX.md` — base do visual.
-- `site/README.md` — site estático (Cloudflare Pages), marcadores a preencher, regras do site.
+- `site/README.md` — site estático (Worker com arquivos estáticos no Cloudflare), marcadores a preencher, regras do site.
 
 ## Rodar e testar (comandos conferidos nos docs)
 
@@ -42,7 +42,15 @@ node tool/gerar_docx.js                  # docs/ARQUITETURA.md:1200 — regera o
 - Vídeo de apresentação: `python tool/video/apresentacao.py ensaio` antes de gravar
   (docs/SIMULACAO.md:126); pré-requisitos e armadilhas em docs/SIMULACAO.md §6.
 
-Não há CI no repo (sem `.github/`): a conferência é `flutter analyze` + `flutter test` local.
+CI: `.github/workflows/ci.yml` roda `flutter analyze` + `flutter test` a cada push e pull request
+(Flutter 3.47.5, Windows). Antes de commitar, os dois rodam local do mesmo jeito.
+
+- Fotos das telas principais (360 × 780 dp, fontes de verdade, demonstração rodando), para olhar
+  antes e depois de mexer em visual:
+  `CAPTURAS_DIR=C:/pasta CAPTURAS_PREFIXO=antes flutter test test/capturas/capturas.dart`
+  (docs/ARQUITETURA.md §10.6). Não entra na suíte.
+- Os arquivos de `test/fixtures/` são o formato da 1.5.0 congelado: nunca regravar para um teste
+  passar (docs/ARQUITETURA.md §10.4).
 
 ## Convenções e armadilhas documentadas no repo
 
@@ -82,13 +90,15 @@ Não há CI no repo (sem `.github/`): a conferência é `flutter analyze` + `flu
 - Escopo do app: entra só o que vive DENTRO do app (sem servidor, nuvem, contas/login, licenças).
   Versão Windows está adiada por decisão do Pedro.
 - Não publicar o site, não criar/enviar nada na Play Console e não mexer em conta/domínio sem
-  OK explícito do Pedro na hora (deploy do site: ver site/README.md, "Publicar no Cloudflare Pages").
+  OK explícito do Pedro na hora (deploy do site: ver site/README.md, "Publicar no Cloudflare").
 - Ajuda/tutorial mora num "?" sempre visível no topo, nunca na barra inferior.
 
 ## Ambiente nesta máquina (Windows 11)
 
-- Flutter em `~/dev/flutter`; emulador `IHM_Pixel`. Para o Pedro usar o emulador, lançar
-  desvinculado (`Invoke-CimMethod Win32_Process Create` com `emulator.exe -avd IHM_Pixel`) —
+- Flutter em `~/dev/flutter`. O emulador `IHM_Pixel` citado em `docs/SIMULACAO.md` não existe
+  mais nesta máquina (em 03/12/2026 o único AVD é `unio-pixel`): para o vídeo ou teste no
+  emulador, criar o AVD de novo ou trocar o nome. Para o Pedro usar o emulador, lançar
+  desvinculado (`Invoke-CimMethod Win32_Process Create` com `emulator.exe -avd <nome>`) —
   `Start-Process` dentro da sessão do Claude morre quando o comando termina.
 - Agentes em paralelo: um worktree por agente em `.claude/worktrees/`; para juntar commits usar
   `git reset --soft $(git merge-base HEAD main)`, nunca `--soft main`. `git worktree remove` com

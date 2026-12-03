@@ -435,8 +435,8 @@ class _Hero extends StatelessWidget {
             Expanded(child: Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ind.tag(size: 11))),
             if (stale)
               Tooltip(
-                message: 'Sem comunicação — mostrando o último valor',
-                child: Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.wifi_off_rounded, size: 14, color: Ind.warn)),
+                message: 'Este é o último valor lido, não o de agora.',
+                child: Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.wifi_off_rounded, size: 14, color: Ind.textFor(Ind.warn))),
               ),
             // Forma além da cor: quem não distingue amarelo de vermelho vê o ícone.
             if (zoneColor != null)
@@ -611,8 +611,8 @@ class _PartValue extends StatelessWidget {
           ),
         if (stale)
           Tooltip(
-            message: 'Sem comunicação — mostrando o último valor',
-            child: Padding(padding: const EdgeInsets.only(left: 5), child: Icon(Icons.wifi_off_rounded, size: 13, color: Ind.warn)),
+            message: 'Este é o último valor lido, não o de agora.',
+            child: Padding(padding: const EdgeInsets.only(left: 5), child: Icon(Icons.wifi_off_rounded, size: 13, color: Ind.textFor(Ind.warn))),
           ),
       ]),
     );

@@ -102,6 +102,9 @@ class LinkChip extends StatelessWidget {
     );
   }
 
+  /// [color] pinta o fundo e a borda; o ícone e o texto usam a versão
+  /// legível dela ([Ind.textFor]): no tema claro o verde e o vermelho de
+  /// preenchimento não chegam a 4,5:1 como letra.
   Widget _chip(Color color, String text, IconData icon) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
@@ -110,9 +113,9 @@ class LinkChip extends StatelessWidget {
           border: Border.all(color: color.withValues(alpha: 0.5)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: color),
+          Icon(icon, size: 14, color: Ind.textFor(color)),
           const SizedBox(width: 5),
-          Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600))),
+          Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: Ind.textFor(color), fontSize: 12, fontWeight: FontWeight.w600))),
         ]),
       );
 }

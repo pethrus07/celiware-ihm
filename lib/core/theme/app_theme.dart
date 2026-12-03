@@ -173,15 +173,17 @@ class IndPalette {
     accent: Color(0xFF00808C),
     onAccent: Color(0xFFFFFFFF),
     ok: Color(0xFF1F9D57),
-    okText: Color(0xFF137A41),
+    // As versões de texto dão pelo menos 4,5:1 sobre o fundo, o cartão e o
+    // selo de comunicação (test/core/tema_contraste_test.dart).
+    okText: Color(0xFF106837),
     alarm: Color(0xFFD9363C),
-    alarmText: Color(0xFFB8262C),
+    alarmText: Color(0xFFAF242A),
     warn: Color(0xFFF2B705),
-    warnText: Color(0xFF8A6400),
+    warnText: Color(0xFF7C5A00),
     alarmMid: Color(0xFFE07A1F),
-    alarmMidText: Color(0xFFA5530C),
+    alarmMidText: Color(0xFF944B0B),
     info: Color(0xFF2F7FE0),
-    infoText: Color(0xFF1C62B8),
+    infoText: Color(0xFF1B5DAF),
     off: Color(0xFFC4C9D0),
     // No claro, "aceso" = núcleo escuro de alto contraste: branco sobre
     // cartão branco sumiria. Princípio igual ao do escuro — ligado contrasta

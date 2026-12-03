@@ -280,8 +280,8 @@ class TableValueRow extends StatelessWidget {
         ConstrainedBox(constraints: BoxConstraints(maxWidth: valueMax), child: value),
         if (lost)
           Tooltip(
-            message: 'Sem comunicação — mostrando o último valor',
-            child: Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.wifi_off_rounded, size: 12, color: Ind.warn)),
+            message: 'Este é o último valor lido, não o de agora.',
+            child: Padding(padding: const EdgeInsets.only(left: 4), child: Icon(Icons.wifi_off_rounded, size: 12, color: Ind.textFor(Ind.warn))),
           ),
         if (editable && !broken)
           Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.edit_rounded, size: big ? 15 : 13, color: Ind.accent)),

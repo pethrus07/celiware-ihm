@@ -282,7 +282,7 @@ class HmiFrame extends StatelessWidget {
     final inner = box.maxWidth - 2 * hPad - lostW - 2 * _edge(context, borderColor, bw);
     final text = label.toUpperCase();
     final style = Ind.tag(size: tight ? 10 : 11);
-    final lostIcon = Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.wifi_off_rounded, size: 14, color: Ind.warn));
+    final lostIcon = Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.wifi_off_rounded, size: 14, color: Ind.textFor(Ind.warn)));
 
     // 1. Ao lado: uma linha se couber no espaço; senão a menor largura em duas.
     final budget = inner * 0.4;
@@ -401,7 +401,7 @@ class HmiFrame extends StatelessWidget {
                 Expanded(
                   child: Text(text, maxLines: lines, overflow: ok ? TextOverflow.clip : TextOverflow.ellipsis, style: style),
                 ),
-                if (lost) Tooltip(message: 'Sem comunicação — mostrando o último valor', child: Icon(Icons.wifi_off_rounded, size: 14, color: Ind.warn)),
+                if (lost) Tooltip(message: 'Sem comunicação. Este é o último valor lido.', child: Icon(Icons.wifi_off_rounded, size: 14, color: Ind.textFor(Ind.warn))),
                 if (broken) Icon(Icons.error_outline_rounded, size: 14, color: Ind.alarm),
               ],
             ),
@@ -426,9 +426,9 @@ class _Notice extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
+            Icon(icon, size: 16, color: Ind.textFor(color)),
             const SizedBox(width: 6),
-            Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13)),
+            Text(text, style: TextStyle(color: Ind.textFor(color), fontWeight: FontWeight.w600, fontSize: 13)),
           ],
         ),
       ),

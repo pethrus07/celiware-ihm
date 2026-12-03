@@ -1,0 +1,816 @@
+{
+  "format": "celiware-ihm",
+  "schemaVersion": 2,
+  "kind": "planta",
+  "name": "Fábrica de teste",
+  "projects": [
+    {
+      "id": "p_demo",
+      "name": "Demonstração",
+      "devices": [
+        {
+          "id": "demo_cortadora",
+          "name": "Cortadora de rótulos",
+          "kind": "demo",
+          "host": "",
+          "port": 502,
+          "unitId": 1,
+          "timeoutMs": 1500,
+          "pollMs": 300
+        },
+        {
+          "id": "calculos",
+          "name": "Cálculos",
+          "kind": "calc",
+          "host": "",
+          "port": 502,
+          "unitId": 1,
+          "timeoutMs": 1500,
+          "pollMs": 500
+        }
+      ],
+      "tags": [
+        {
+          "id": "demo_liga",
+          "name": "Liga máquina",
+          "deviceId": "demo_cortadora",
+          "area": "coil",
+          "address": 0,
+          "dataType": "bool",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": true,
+          "unit": "",
+          "decimals": 0,
+          "description": "Comando de partida/parada"
+        },
+        {
+          "id": "demo_reset",
+          "name": "Reset de alarme",
+          "deviceId": "demo_cortadora",
+          "area": "coil",
+          "address": 1,
+          "dataType": "bool",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": true,
+          "unit": "",
+          "decimals": 0,
+          "description": "Pulso: limpa o alarme depois que a causa sumiu"
+        },
+        {
+          "id": "demo_faca",
+          "name": "Faca acionada",
+          "deviceId": "demo_cortadora",
+          "area": "coil",
+          "address": 3,
+          "dataType": "bool",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "",
+          "decimals": 0,
+          "description": ""
+        },
+        {
+          "id": "demo_alarme",
+          "name": "Alarme ativo",
+          "deviceId": "demo_cortadora",
+          "area": "coil",
+          "address": 11,
+          "dataType": "bool",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "",
+          "decimals": 0,
+          "description": "",
+          "alarms": [
+            {
+              "id": "al_maquina",
+              "kind": "on",
+              "priority": "medium",
+              "message": "Máquina parada: dê Reset"
+            }
+          ]
+        },
+        {
+          "id": "demo_porta",
+          "name": "Porta fechada",
+          "deviceId": "demo_cortadora",
+          "area": "discreteInput",
+          "address": 0,
+          "dataType": "bool",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "",
+          "decimals": 0,
+          "description": "",
+          "alarms": [
+            {
+              "id": "al_porta",
+              "kind": "off",
+              "priority": "high",
+              "message": "Porta aberta"
+            }
+          ]
+        },
+        {
+          "id": "demo_papel",
+          "name": "Papel presente",
+          "deviceId": "demo_cortadora",
+          "area": "discreteInput",
+          "address": 2,
+          "dataType": "bool",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "",
+          "decimals": 0,
+          "description": ""
+        },
+        {
+          "id": "demo_status",
+          "name": "Status da máquina",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 0,
+          "dataType": "uint16",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "",
+          "decimals": 0,
+          "description": "0 parada · 1 em ciclo · 2 alarme",
+          "narrations": [
+            {
+              "id": "nr_parada",
+              "kind": "equals",
+              "value": 0.0,
+              "text": "A cortadora parou"
+            },
+            {
+              "id": "nr_ciclo",
+              "kind": "equals",
+              "value": 1.0,
+              "text": "A cortadora está em ciclo"
+            }
+          ]
+        },
+        {
+          "id": "demo_sp",
+          "name": "Velocidade desejada",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 1,
+          "dataType": "uint16",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": true,
+          "unit": "m/min",
+          "decimals": 0,
+          "description": "",
+          "ruleWritable": true
+        },
+        {
+          "id": "demo_vel",
+          "name": "Velocidade",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 2,
+          "dataType": "uint16",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "m/min",
+          "decimals": 0,
+          "description": ""
+        },
+        {
+          "id": "demo_prod",
+          "name": "Rótulos cortados",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 3,
+          "dataType": "uint32",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "un",
+          "decimals": 0,
+          "description": ""
+        },
+        {
+          "id": "demo_comp",
+          "name": "Comprimento do rótulo",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 5,
+          "dataType": "uint16",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": true,
+          "unit": "mm",
+          "decimals": 0,
+          "description": ""
+        },
+        {
+          "id": "demo_temp",
+          "name": "Temperatura do motor",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 6,
+          "dataType": "float32",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "°C",
+          "decimals": 1,
+          "description": "",
+          "alarms": [
+            {
+              "id": "al_temp_h",
+              "kind": "above",
+              "limit": 75.0,
+              "priority": "low",
+              "message": "Motor esquentando"
+            },
+            {
+              "id": "al_temp_hh",
+              "kind": "above",
+              "limit": 85.0,
+              "priority": "high",
+              "message": "Motor superaquecido"
+            }
+          ]
+        },
+        {
+          "id": "demo_tensao",
+          "name": "Tensão do papel",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 8,
+          "dataType": "uint16",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "%",
+          "decimals": 0,
+          "description": "",
+          "alarms": [
+            {
+              "id": "al_tensao_l",
+              "kind": "below",
+              "limit": 20.0,
+              "priority": "low",
+              "message": "Pouca tensão no papel"
+            }
+          ]
+        },
+        {
+          "id": "demo_hora",
+          "name": "Produção por hora",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 10,
+          "dataType": "uint16",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 8,
+          "writable": false,
+          "unit": "un",
+          "decimals": 0,
+          "description": "Lista: 8 registradores seguidos, um por hora do turno"
+        },
+        {
+          "id": "demo_codalarme",
+          "name": "Código do alarme",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 20,
+          "dataType": "uint16",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "",
+          "decimals": 0,
+          "description": ""
+        },
+        {
+          "id": "demo_bit_ciclo",
+          "name": "Em ciclo (bit da palavra)",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 30,
+          "dataType": "bool",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "",
+          "decimals": 0,
+          "description": "Exemplo de bit dentro de registrador: HR 30, bit 0"
+        },
+        {
+          "id": "demo_temp10",
+          "name": "Temperatura (inteiro ÷ 10)",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 9,
+          "dataType": "uint16",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "°C",
+          "decimals": 1,
+          "scale": 0.1,
+          "description": "Exemplo de escala: o equipamento manda 352, a tela mostra 35,2 °C"
+        },
+        {
+          "id": "demo_nome",
+          "name": "Nome da máquina",
+          "deviceId": "demo_cortadora",
+          "area": "holdingRegister",
+          "address": 40,
+          "dataType": "string",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 8,
+          "writable": false,
+          "unit": "",
+          "decimals": 0,
+          "description": "Exemplo de texto: 8 registradores, 2 letras em cada"
+        },
+        {
+          "id": "demo_rotulos_min",
+          "name": "Rótulos por minuto",
+          "deviceId": "calculos",
+          "area": "holdingRegister",
+          "address": 0,
+          "dataType": "float32",
+          "byteOrder": "abcd",
+          "bitIndex": 0,
+          "length": 1,
+          "writable": false,
+          "unit": "un/min",
+          "decimals": 0,
+          "description": "Exemplo de variável calculada: velocidade × 1000 ÷ comprimento do rótulo",
+          "calc": {
+            "expr": "{demo_vel} × 1000 ÷ {demo_comp}",
+            "names": {
+              "demo_vel": "Velocidade",
+              "demo_comp": "Comprimento do rótulo"
+            }
+          }
+        }
+      ],
+      "screens": [
+        {
+          "id": "demo_tela_operacao",
+          "name": "Cortadora — operação",
+          "columns": 6,
+          "readOnly": false,
+          "confirmWrites": true,
+          "elements": [
+            {
+              "id": "op_status",
+              "type": "multistate",
+              "x": 0,
+              "y": 0,
+              "w": 3,
+              "h": 2,
+              "props": {
+                "tagId": "demo_status",
+                "label": "Status",
+                "states": [
+                  {
+                    "value": 0,
+                    "text": "PARADA",
+                    "color": "neutral"
+                  },
+                  {
+                    "value": 1,
+                    "text": "EM CICLO",
+                    "color": "green"
+                  },
+                  {
+                    "value": 2,
+                    "text": "ALARME",
+                    "color": "red"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "op_vel",
+              "type": "value",
+              "x": 3,
+              "y": 0,
+              "w": 3,
+              "h": 2,
+              "props": {
+                "tagId": "demo_vel",
+                "label": "Velocidade"
+              }
+            },
+            {
+              "id": "op_liga",
+              "type": "button",
+              "x": 0,
+              "y": 2,
+              "w": 2,
+              "h": 2,
+              "props": {
+                "tagId": "demo_liga",
+                "feedbackTagId": "demo_bit_ciclo",
+                "label": "Liga",
+                "mode": "toggle",
+                "color": "green"
+              }
+            },
+            {
+              "id": "op_reset",
+              "type": "button",
+              "x": 2,
+              "y": 2,
+              "w": 2,
+              "h": 2,
+              "props": {
+                "tagId": "demo_reset",
+                "label": "Reset",
+                "mode": "momentary",
+                "color": "amber"
+              }
+            },
+            {
+              "id": "op_alarme",
+              "type": "lamp",
+              "x": 4,
+              "y": 2,
+              "w": 2,
+              "h": 2,
+              "props": {
+                "tagId": "demo_alarme",
+                "label": "Alarme",
+                "onText": "ATIVO",
+                "offText": "OK",
+                "color": "red"
+              }
+            },
+            {
+              "id": "op_sp",
+              "type": "input",
+              "x": 0,
+              "y": 4,
+              "w": 3,
+              "h": 2,
+              "props": {
+                "tagId": "demo_sp",
+                "label": "Ajuste de velocidade",
+                "min": 0,
+                "max": 150
+              }
+            },
+            {
+              "id": "op_prod",
+              "type": "value",
+              "x": 3,
+              "y": 4,
+              "w": 3,
+              "h": 2,
+              "props": {
+                "tagId": "demo_prod",
+                "label": "Produção",
+                "goTo": "demo_tela_lider"
+              }
+            },
+            {
+              "id": "op_temp",
+              "type": "gauge",
+              "x": 0,
+              "y": 6,
+              "w": 3,
+              "h": 3,
+              "props": {
+                "tagId": "demo_temp",
+                "label": "Motor",
+                "min": 0,
+                "max": 100,
+                "warn": 75,
+                "alarm": 85
+              }
+            },
+            {
+              "id": "op_porta",
+              "type": "lamp",
+              "x": 3,
+              "y": 6,
+              "w": 3,
+              "h": 1,
+              "props": {
+                "tagId": "demo_porta",
+                "label": "Porta",
+                "onText": "FECHADA",
+                "offText": "ABERTA",
+                "color": "green"
+              }
+            },
+            {
+              "id": "op_faca",
+              "type": "lamp",
+              "x": 3,
+              "y": 7,
+              "w": 3,
+              "h": 1,
+              "props": {
+                "tagId": "demo_faca",
+                "label": "Faca",
+                "onText": "CORTANDO",
+                "offText": "PARADA",
+                "color": "green"
+              }
+            },
+            {
+              "id": "op_papel",
+              "type": "lamp",
+              "x": 3,
+              "y": 8,
+              "w": 3,
+              "h": 1,
+              "props": {
+                "tagId": "demo_papel",
+                "label": "Papel",
+                "onText": "PRESENTE",
+                "offText": "FALTA",
+                "color": "green"
+              }
+            },
+            {
+              "id": "op_tensao",
+              "type": "bar",
+              "x": 0,
+              "y": 9,
+              "w": 6,
+              "h": 1,
+              "props": {
+                "tagId": "demo_tensao",
+                "label": "Tensão do papel",
+                "min": 0,
+                "max": 100
+              }
+            },
+            {
+              "id": "op_trend",
+              "type": "trend",
+              "x": 0,
+              "y": 10,
+              "w": 6,
+              "h": 4,
+              "props": {
+                "tagIds": [
+                  "demo_vel",
+                  "demo_temp"
+                ],
+                "label": "Últimos 2 minutos",
+                "windowSec": 120
+              }
+            },
+            {
+              "id": "op_hora",
+              "type": "barChart",
+              "x": 0,
+              "y": 14,
+              "w": 6,
+              "h": 3,
+              "props": {
+                "tagId": "demo_hora",
+                "label": "Produção por hora"
+              }
+            }
+          ]
+        },
+        {
+          "id": "demo_tela_lider",
+          "name": "Resumo do líder",
+          "columns": 6,
+          "readOnly": true,
+          "confirmWrites": true,
+          "elements": [
+            {
+              "id": "li_status",
+              "type": "multistate",
+              "x": 0,
+              "y": 0,
+              "w": 3,
+              "h": 2,
+              "props": {
+                "tagId": "demo_status",
+                "label": "Cortadora",
+                "states": [
+                  {
+                    "value": 0,
+                    "text": "PARADA",
+                    "color": "neutral"
+                  },
+                  {
+                    "value": 1,
+                    "text": "EM CICLO",
+                    "color": "green"
+                  },
+                  {
+                    "value": 2,
+                    "text": "ALARME",
+                    "color": "red"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "li_vel",
+              "type": "value",
+              "x": 3,
+              "y": 0,
+              "w": 3,
+              "h": 2,
+              "props": {
+                "tagId": "demo_vel",
+                "label": "Velocidade"
+              }
+            },
+            {
+              "id": "li_prod",
+              "type": "value",
+              "x": 0,
+              "y": 2,
+              "w": 3,
+              "h": 2,
+              "props": {
+                "tagId": "demo_prod",
+                "label": "Produção"
+              }
+            },
+            {
+              "id": "li_temp",
+              "type": "value",
+              "x": 3,
+              "y": 2,
+              "w": 3,
+              "h": 2,
+              "props": {
+                "tagId": "demo_temp10",
+                "label": "Motor"
+              }
+            },
+            {
+              "id": "li_alarme",
+              "type": "lamp",
+              "x": 0,
+              "y": 4,
+              "w": 3,
+              "h": 1,
+              "props": {
+                "tagId": "demo_alarme",
+                "label": "Alarme",
+                "onText": "ATIVO",
+                "offText": "OK",
+                "color": "red"
+              }
+            },
+            {
+              "id": "li_ciclo",
+              "type": "lamp",
+              "x": 3,
+              "y": 4,
+              "w": 3,
+              "h": 1,
+              "props": {
+                "tagId": "demo_bit_ciclo",
+                "label": "Ciclo",
+                "onText": "SIM",
+                "offText": "NÃO",
+                "color": "green"
+              }
+            },
+            {
+              "id": "li_nome",
+              "type": "value",
+              "x": 0,
+              "y": 5,
+              "w": 6,
+              "h": 1,
+              "props": {
+                "tagId": "demo_nome",
+                "label": "Máquina"
+              }
+            },
+            {
+              "id": "li_ir",
+              "type": "button",
+              "x": 0,
+              "y": 6,
+              "w": 6,
+              "h": 1,
+              "props": {
+                "label": "Abrir a operação",
+                "mode": "screen",
+                "goTo": "demo_tela_operacao",
+                "color": "blue"
+              }
+            }
+          ]
+        }
+      ],
+      "recipeTypes": [
+        {
+          "id": "demo_receitas_rotulo",
+          "name": "Rótulo",
+          "params": [
+            {
+              "key": "vel",
+              "name": "Velocidade",
+              "unit": "m/min",
+              "min": 0.0,
+              "max": 150.0
+            },
+            {
+              "key": "comp",
+              "name": "Comprimento do rótulo",
+              "unit": "mm",
+              "min": 20.0,
+              "max": 500.0
+            }
+          ],
+          "machines": [
+            {
+              "deviceId": "demo_cortadora",
+              "tags": {
+                "vel": "demo_sp",
+                "comp": "demo_comp"
+              },
+              "condition": {
+                "tagId": "demo_bit_ciclo",
+                "value": false
+              }
+            }
+          ]
+        }
+      ],
+      "recipes": [
+        {
+          "id": "demo_receita_120",
+          "typeId": "demo_receitas_rotulo",
+          "name": "Rótulo 120 mm",
+          "values": {
+            "vel": 80.0,
+            "comp": 120.0
+          },
+          "version": 1,
+          "note": "Criada"
+        },
+        {
+          "id": "demo_receita_60",
+          "typeId": "demo_receitas_rotulo",
+          "name": "Rótulo 60 mm",
+          "values": {
+            "vel": 65.0,
+            "comp": 60.0
+          },
+          "version": 1,
+          "note": "Criada"
+        }
+      ],
+      "rules": [
+        {
+          "id": "demo_regra_motor",
+          "name": "Diminuir a velocidade",
+          "condition": {
+            "expr": "{demo_temp} > 80",
+            "names": {
+              "demo_temp": "Temperatura do motor"
+            }
+          },
+          "holdSec": 10,
+          "target": "demo_sp",
+          "value": 65.0,
+          "enabled": false
+        }
+      ]
+    }
+  ]
+}

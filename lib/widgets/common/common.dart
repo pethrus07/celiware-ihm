@@ -65,6 +65,29 @@ class SectionHeader extends StatelessWidget {
       );
 }
 
+/// O que aparece no lugar de um pedaço da tela que não pôde ser desenhado
+/// (`ErrorWidget.builder`, no app publicado). Não depende de tema, de
+/// direção de texto nem de nada acima dele: o erro pode ter sido lá.
+class BrokenPart extends StatelessWidget {
+  const BrokenPart({super.key});
+
+  static const text = 'Esta parte não pôde ser mostrada.';
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: ColoredBox(
+          color: Ind.surface,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(text, textAlign: TextAlign.center, style: TextStyle(fontFamily: Ind.sans, color: Ind.textDim, fontSize: 13, height: 1.3, decoration: TextDecoration.none)),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Selo de comunicação de um equipamento, ao vivo.
 ///
 /// Verde = respondendo; âmbar = conectando; vermelho = sem comunicação (com o

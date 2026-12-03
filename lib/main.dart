@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -12,6 +13,7 @@ import 'services/logging/data_logger.dart';
 import 'services/logging/log_store.dart';
 import 'services/rules/rule_engine.dart';
 import 'widgets/alarms/alarm_widgets.dart';
+import 'widgets/common/common.dart';
 import 'widgets/rules/rule_proposal_host.dart';
 import 'app/project_controller.dart';
 import 'core/theme/app_theme.dart';
@@ -27,6 +29,10 @@ import 'services/voice/voice_prefs.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _setupLogging();
+  // Erro ao desenhar um pedaço da tela: no app publicado o Flutter põe um
+  // retângulo cinza mudo no lugar. Aqui entra um aviso curto; o resto da
+  // tela segue funcionando e o detalhe vai para o log.
+  if (kReleaseMode) ErrorWidget.builder = (_) => const BrokenPart();
 
   await AppearanceController.instance.load();
   Ind.use(AppearanceController.instance.resolve());
@@ -94,9 +100,31 @@ class _CeliwareIhmAppState extends State<CeliwareIhmApp> with WidgetsBindingObse
         action: SnackBarAction(label: 'Reiniciar', onPressed: () => unawaited(widget.updates?.install())),
       ));
 
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _saveNotice;
+
+  /// O projeto não foi gravado no aparelho: o aviso fica até uma gravação
+  /// dar certo (o que a pessoa editou só existe na memória).
+  void _saveFailedChanged() {
+    if (!widget.controller.saveFailed.value) {
+      _saveNotice?.close();
+      return;
+    }
+    if (_saveNotice != null) return;
+    final notice = _messenger.currentState?.showSnackBar(const SnackBar(
+      key: ValueKey('aviso-nao-salvou'),
+      duration: Duration(days: 1),
+      content: Text('Não consegui salvar o projeto neste aparelho. Confira o espaço livre. A próxima alteração tenta de novo.'),
+    ));
+    _saveNotice = notice;
+    notice?.closed.whenComplete(() {
+      if (identical(_saveNotice, notice)) _saveNotice = null;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.controller.saveFailed.addListener(_saveFailedChanged);
     _alarms = AlarmEngine(
       controller: widget.controller,
       runtime: widget.runtime,
@@ -132,6 +160,7 @@ class _CeliwareIhmAppState extends State<CeliwareIhmApp> with WidgetsBindingObse
 
   @override
   void dispose() {
+    widget.controller.saveFailed.removeListener(_saveFailedChanged);
     AppearanceController.instance.removeListener(_applyAppearance);
     WidgetsBinding.instance.removeObserver(this);
     _voice.dispose();

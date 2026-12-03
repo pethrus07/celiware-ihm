@@ -277,7 +277,7 @@ class HmiFrame extends StatelessWidget {
     final hPad = tight ? 8.0 : 14.0;
     final gap = tight ? 6.0 : 10.0;
     final lostW = lost ? 20.0 : 0.0;
-    final inner = box.maxWidth - 2 * hPad - lostW;
+    final inner = box.maxWidth - 2 * hPad - lostW - 2 * _edge(context, borderColor, bw);
     final text = label.toUpperCase();
     final style = Ind.tag(size: tight ? 10 : 11);
     final lostIcon = Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.wifi_off_rounded, size: 14, color: Ind.warn));
@@ -343,6 +343,9 @@ class HmiFrame extends StatelessWidget {
   /// "Fundo transparente" sobre a imagem da tela ([HmiSurface]): sem cartão,
   /// sem tinta e sem borda — só a borda de problema (falta configurar, erro,
   /// alarme), que comunica estado. O texto ganha o contorno do [HmiSurface].
+  ///
+  /// A borda do cartão come largura do conteúdo (o `Container` soma a borda
+  /// ao recuo): quem mede o rótulo desconta [_edge] de cada lado.
   Widget _panel({required EdgeInsets padding, required Widget child, Color? borderColor, double width = 1}) => Builder(builder: (context) {
         if (HmiSurface.bareOf(context)) {
           final problem = borderColor != null && borderColor != border;
@@ -362,12 +365,21 @@ class HmiFrame extends StatelessWidget {
         );
       });
 
+  /// Espessura da borda que o [_panel] vai desenhar em cada lado. Sem este
+  /// desconto a conta do rótulo sobrava 2 dp: "AJUSTE DE VELOCIDADE" cabia
+  /// na conta, quebrava na tela e a segunda linha sumia sem "…" (de 360 a
+  /// 390 dp de largura).
+  double _edge(BuildContext context, Color? borderColor, double bw) {
+    if (HmiSurface.bareOf(context)) return borderColor != null && borderColor != border ? bw : 0;
+    return borderColor == null ? 1 : bw;
+  }
+
   /// Rótulo em cima, corpo embaixo (elemento de duas linhas de grade ou
   /// mais). Rótulo longo ("TEMPERATURA DO MOTOR" num 3×2 de 320 dp) encolhe
   /// um pouco ou vai para duas linhas antes de pensar em "…".
   Widget _stacked(BuildContext context, BoxConstraints box, Color? borderColor, double bw, bool lost, bool broken, Widget content) {
     final icons = (lost ? 14.0 : 0.0) + (broken ? 14.0 : 0.0);
-    final width = box.maxWidth - padding.horizontal - icons;
+    final width = box.maxWidth - padding.horizontal - icons - 2 * _edge(context, borderColor, bw);
     final text = label.toUpperCase();
     // Duas linhas só quando sobra altura para o corpo (~40 dp).
     final room = box.maxHeight - padding.vertical;

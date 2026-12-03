@@ -7,7 +7,7 @@ import '../comm/comm_error.dart';
 /// crescente. As mensagens já vêm prontas para o operador porque a
 /// biblioteca MQTT só devolve exceções genéricas ("NoConnectionException").
 class MqttCommError extends CommError {
-  const MqttCommError(super.message, this.userMessage, {this.refused = false});
+  const MqttCommError(super.message, this.userMessage, {this.refused = false, this.uncertain = false});
 
   @override
   final String userMessage;
@@ -17,14 +17,19 @@ class MqttCommError extends CommError {
   @override
   final bool refused;
 
+  /// A publicação saiu e a confirmação do broker não veio (tempo-limite,
+  /// conexão caiu no meio).
+  @override
+  final bool uncertain;
+
   static const String badCredentials = 'o broker recusou o usuário ou a senha';
   static const String deviceOffline = 'o equipamento se desconectou do broker';
 
-  const MqttCommError.timeout(String detail) : this(detail, 'sem resposta do broker');
+  const MqttCommError.timeout(String detail) : this(detail, 'sem resposta do broker', uncertain: true);
   const MqttCommError.noConnection(String detail) : this(detail, 'sem conexão com o broker');
   const MqttCommError.refusedPort(String detail) : this(detail, 'o broker recusou a conexão nesta porta', refused: true);
   const MqttCommError.credentials(String detail) : this(detail, badCredentials, refused: true);
-  const MqttCommError.dropped() : this('conexão com o broker caiu', 'a conexão com o broker caiu');
+  const MqttCommError.dropped() : this('conexão com o broker caiu', 'a conexão com o broker caiu', uncertain: true);
 
   /// O testamento (LWT) do equipamento chegou: o broker está de pé, quem caiu
   /// foi a máquina.

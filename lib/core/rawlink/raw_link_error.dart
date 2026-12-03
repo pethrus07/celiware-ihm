@@ -32,6 +32,10 @@ class RawTimeout extends RawLinkError {
 
   @override
   String get userMessage => 'sem mensagem do equipamento';
+
+  /// O comando saiu; a confirmação é que não veio.
+  @override
+  bool get uncertain => true;
 }
 
 /// O perfil de mensagem não fecha (regex inválida, tamanho impossível,

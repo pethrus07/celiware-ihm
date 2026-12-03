@@ -72,12 +72,22 @@ class ModbusTimeout extends ModbusError {
 
   @override
   String get userMessage => 'sem resposta do equipamento';
+
+  /// O pedido saiu; só a resposta é que não veio.
+  @override
+  bool get uncertain => true;
 }
 
 /// Não foi possível abrir ou manter o socket (IP errado, rede fora, porta
 /// fechada, cabo/Wi-Fi caiu).
 class ModbusConnectionError extends ModbusError {
-  const ModbusConnectionError(super.message, {this.refused = false});
+  const ModbusConnectionError(super.message, {this.refused = false, this.midRequest = false});
+
+  /// A ligação caiu com um pedido em andamento: ele pode ter chegado.
+  final bool midRequest;
+
+  @override
+  bool get uncertain => midRequest;
 
   /// O IP respondeu na hora com "recusado": o aparelho existe e está na rede,
   /// mas nada escuta naquela porta — porta errada ou Modbus TCP desligado.
@@ -102,6 +112,10 @@ class ModbusProtocolError extends ModbusError {
 
   @override
   String get userMessage => garbled ? garbledMessage : 'resposta inválida do equipamento';
+
+  /// Algo respondeu: o pedido chegou a algum lugar.
+  @override
+  bool get uncertain => true;
 }
 
 /// O pedido viola um limite do protocolo antes mesmo de ir para a rede

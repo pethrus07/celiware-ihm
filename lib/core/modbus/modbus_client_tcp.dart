@@ -115,7 +115,7 @@ class ModbusClientTcp extends ModbusClient {
       socket?.destroy();
     } catch (_) {}
     _rx.clear();
-    _failPending(const ModbusConnectionError('Desconectado'));
+    _failPending(const ModbusConnectionError('Desconectado', midRequest: true));
     linkState = ModbusLinkState.disconnected;
   }
 
@@ -125,7 +125,7 @@ class ModbusClientTcp extends ModbusClient {
     _socket = null;
     _socketSub = null;
     _rx.clear();
-    _failPending(ModbusConnectionError(reason));
+    _failPending(ModbusConnectionError(reason, midRequest: true));
     if (!_manualDisconnect) linkState = ModbusLinkState.lost;
   }
 

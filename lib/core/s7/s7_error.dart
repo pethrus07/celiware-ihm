@@ -64,6 +64,10 @@ class S7Timeout extends S7Error {
 
   @override
   String get userMessage => 'sem resposta do CLP';
+
+  /// O pedido saiu; só a resposta é que não veio.
+  @override
+  bool get uncertain => true;
 }
 
 /// A resposta chegou, mas não bate com o pedido (cabeçalho, função,

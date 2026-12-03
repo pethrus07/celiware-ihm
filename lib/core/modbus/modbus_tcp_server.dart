@@ -15,7 +15,8 @@ import 'modbus_memory.dart';
 /// de `sim/` (pymodbus), descritos em `docs/SIMULACAO.md`.
 ///
 /// Ganchos de teste: [responseDelay] atrasa respostas (provoca timeout),
-/// [dropNextRequests] ignora pedidos, e [closeAllClients] derruba as conexões.
+/// [dropNextRequests] ignora pedidos, [closeAllClients] derruba as conexões e
+/// [requests] conta o que chegou (prova de que uma escrita foi um pedido só).
 class ModbusTcpServer {
   ModbusTcpServer(this.memory, {this.unitId}) : _logic = ModbusServerLogic(memory);
 
@@ -28,6 +29,9 @@ class ModbusTcpServer {
 
   Duration responseDelay = Duration.zero;
   int dropNextRequests = 0;
+
+  /// Código de função de cada pedido recebido, na ordem (3 = ler registradores, 6 = gravar um…).
+  final List<int> requests = [];
 
   ServerSocket? _server;
   final List<Socket> _clients = [];
@@ -76,6 +80,7 @@ class ModbusTcpServer {
   }
 
   Future<void> _respond(Socket client, Uint8List frame) async {
+    if (frame.length > 7) requests.add(frame[7]);
     if (dropNextRequests > 0) {
       dropNextRequests--;
       return;

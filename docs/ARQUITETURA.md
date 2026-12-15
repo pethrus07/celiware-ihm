@@ -85,6 +85,8 @@ Script livre (JavaScript) na variável ficou de fora de propósito: a escala lin
 | Telas | `lib/screens` | Páginas do app. Dependem de modelos e serviços, nunca da pilha Modbus direto. |
 | Widgets | `lib/widgets` | Elementos de IHM, tutorial, componentes comuns. |
 
+A ordem das camadas é `core` ← `models` ← `services` ← `widgets` ← `screens` (cada uma só importa as da esquerda; `app` junta tudo) e é conferida por `test/arquitetura_test.dart`. As 8 importações que hoje furam a ordem (4 motores que leem o projeto do controlador, 4 componentes que abrem uma tela ao tocar) estão listadas no próprio teste: a lista só encolhe, e importação nova fora da ordem quebra a suíte.
+
 ### 2.2. Fluxo de dados ponta a ponta
 
 Leitura:
@@ -278,6 +280,8 @@ A versão anterior devolvia lista vazia em qualquer falha. Agora cada falha é u
 | `ModbusProtocolError` | Resposta não bate com o pedido. | Resposta inválida do equipamento. |
 | `ModbusRequestError` | Pedido fora dos limites do protocolo. | Erro de configuração na variável. |
 
+Todo erro de comunicação (`CommError`, de qualquer protocolo) diz também se, numa **escrita**, o pedido pode ter chegado ao equipamento: `uncertain`. É verdadeiro quando só a resposta não veio (tempo-limite, conexão que caiu com o pedido em voo, resposta que não bate) e falso quando é certo que nada foi gravado (não conectou, o equipamento recusou). A tela usa isso para escolher o aviso (§4.10). O que nenhum protocolo previu (defeito de driver) vira `UnexpectedCommError`, tratado como falha de comunicação incerta: nada falha em silêncio.
+
 ### 4.5. Ordem de bytes
 
 A norma só define a ordem dentro de um registrador (big-endian). Para 32 bits cada fabricante escolhe. A ordem é propriedade **de cada variável** (no mesmo equipamento, um INT16 e um FLOAT32 podem precisar de ordens diferentes). Com os bytes do valor numerados A (mais significativo) a D:
@@ -335,6 +339,12 @@ Se um bloco agrupado recebe "endereço inexistente", as variáveis daquele bloco
 
 Sem resposta ou sem conexão, todas as variáveis do equipamento ficam "comunicação perdida" mantendo o último valor, e a sessão tenta de novo com espera crescente — 1, 2, 4, 8, 10 segundos — para não martelar uma rede que caiu. O próximo pedido reabre o socket sozinho. Desconexão pedida (sair da tela) não reconecta.
 
+**Valor velho nunca aparece como atual.** Três regras, as três no `DeviceSession`:
+
+- *Queda:* o último valor fica na tela esmaecido, com o ícone de sem conexão; a faixa do topo mostra o motivo e, presa à direita, a **hora da última leitura boa** (`DeviceHealth.lastOkAt`, "Última leitura 14:32:05"; de outro dia, "02/12 23:59"). A faixa tem altura fixa: o aviso entra e sai sem empurrar a tela.
+- *Volta à tela:* quando a varredura recomeça (tela reaberta, app de volta do segundo plano, variável que volta a ser lida), a leitura guardada há mais de três ciclos (piso de 3 s, `staleLimit`) deixa de ser "boa" e fica "esperando a leitura nova" (`TagReading.expire`): o valor continua à vista, esmaecido, até o equipamento responder. Não é queda, então não dispara o alarme de comunicação. Vale para os protocolos que perguntam; MQTT e mensagem crua têm a regra própria de "sem mensagem há mais de…".
+- *Erro inesperado na varredura* (resposta que o driver não soube ler): tratado como queda, com o motivo "erro inesperado na comunicação" e o detalhe no log. Antes o laço morria calado e os valores ficavam "bons" e parados.
+
 ### 4.10. Escrita
 
 | Variável | Como grava |
@@ -346,7 +356,14 @@ Sem resposta ou sem conexão, todas as variáveis do equipamento ficam "comunica
 
 Cuidado com bit dentro de registrador: se o programa do CLP mudar outro bit da mesma palavra entre a leitura e a escrita, essa mudança se perde. Para comando crítico, prefira coil.
 
-Variável com escala: o codec desfaz a conta antes de montar os registradores — bruto = (valor − soma) ÷ fator. Em registrador inteiro, valor que não cai num passo da escala é recusado ("aceita passos de 0,1"), com tolerância para o erro de ponto flutuante (75,2 ÷ 0,1 = 751,9999…). As mensagens de faixa usam a unidade da tela ("aceita de 0,0 a 6553,5"), nunca o número cru. Texto é só leitura nesta versão.
+Variável com escala: o codec desfaz a conta antes de montar os registradores — bruto = (valor − soma) ÷ fator. Em registrador inteiro, valor que não cai num passo da escala é recusado ("aceita passos de 0,1"), com tolerância para o erro de ponto flutuante (75,2 ÷ 0,1 = 751,9999…). As mensagens de faixa usam a unidade da tela ("aceita de 0,0 a 6553,5"), nunca o número cru. Texto é só leitura nesta versão. Número grande demais para um float de 32 bits é recusado antes de sair (antes virava infinito no registrador).
+
+**Um toque, uma escrita, e o aviso diz a verdade** (`WriteActions`, `DeviceSession.write`):
+
+- Cada escrita é **um pedido**: nada no caminho tenta de novo sozinho. Repetir é decisão de quem está na frente da máquina.
+- Enquanto um comando para uma variável está em andamento (pergunta aberta ou esperando o equipamento), outro toque na mesma variável não faz nada. Numa tela sem confirmação e com rede lenta, dois toques seguidos mandavam dois pedidos.
+- Falha certa (`uncertain` falso): "Não gravou: sem conexão com o equipamento." Falha incerta: "Sem confirmação: sem resposta do equipamento. Confira o valor antes de repetir." O app não afirma "não gravou" quando o equipamento pode ter gravado.
+- Valor fora da faixa, com casa decimal onde não cabe ou que não é número é recusado na tela, sem pedido nenhum ao equipamento.
 
 ### 4.12. Escala e texto
 
@@ -807,7 +824,7 @@ O projeto inteiro é um JSON (`projeto.ihm.json` na pasta privada; `nome-data.ih
 
 Campos opcionais, que só vão para o arquivo quando há algum (projeto sem eles fica byte a byte igual ao de antes, `schemaVersion` segue 1): `logGroups` (§6.10), `recipeTypes` e `recipes` (§5.5, §6.11), `rules` (§5.6, §6.12), `cameras` (§5.7, §6.14) e, em cada tela, `background` (imagem de fundo, §5.3).
 
-A gravação é atômica (grava `.tmp` e renomeia): se a bateria acabar no meio, sobra o arquivo anterior inteiro. Arquivo ilegível é guardado como cópia `.corrompido-…` em vez de apagado — uma cópia só por conteúdo (`ProjectRepository.keepCorruptCopy`): o mesmo arquivo estragado lido a cada abertura não enche a pasta de cópias iguais. Arquivo de versão mais nova é recusado com mensagem pedindo para atualizar o app.
+A gravação é atômica (grava `.tmp` e renomeia): se a bateria acabar no meio, sobra o arquivo anterior inteiro. Gravação que falha (aparelho sem espaço, pasta sem permissão) não passa em silêncio: `ProjectController.saveFailed` liga, a raiz do app mostra "Não consegui salvar o projeto neste aparelho…" até uma gravação dar certo, e a alteração seguinte ou a ida para segundo plano tentam de novo. Arquivo ilegível é guardado como cópia `.corrompido-…` em vez de apagado — uma cópia só por conteúdo (`ProjectRepository.keepCorruptCopy`): o mesmo arquivo estragado lido a cada abertura não enche a pasta de cópias iguais. Arquivo de versão mais nova é recusado com mensagem pedindo para atualizar o app.
 
 Desde a planta (§5.4.1) este é o formato do **projeto avulso** (uma máquina), e continua com `schemaVersion` 1: o arquivo de um projeto enviado por quem já atualizou abre na 1.4.0. A planta inteira tem formato próprio, `schemaVersion` 2.
 
@@ -919,7 +936,7 @@ Para acrescentar um projeto pronto: um `ReadyProject` em `ReadyProjects.all`. Os
 
 ### 6.2. Tela em operação
 
-Os elementos com valores ao vivo; faixa com o selo de cada equipamento (Online · tempo da varredura, ou o motivo da falha). Elementos de uma linha só mostram o rótulo ao lado do valor; os maiores, em cima. Lápis abre o editor. Ao sair, a leitura daqueles equipamentos para e os botões de pulso são soltos.
+Os elementos com valores ao vivo; faixa com o selo de cada equipamento (Online · tempo da varredura, ou o motivo da falha) e, sem comunicação, a hora da última leitura à direita (§4.9). Elementos de uma linha só mostram o rótulo ao lado do valor; os maiores, em cima. Lápis abre o editor. Ao sair, a leitura daqueles equipamentos para e os botões de pulso são soltos.
 
 ![Tela em operação, máquina em ciclo](imagens/operacao.png)
 ![Tendência e produção por hora](imagens/graficos.png)
@@ -1331,6 +1348,8 @@ Mudança compatível (campo novo com valor padrão): só o `fromJson`. Mudança 
 
 A planta (§5.4.1) é o exemplo: o arquivo da planta subiu para `schemaVersion` 2 (`Plant.schemaVersion`), e `ProjectRepository.decodeFile`/`decodePlant` migram o projeto avulso (1) para uma planta com um projeto. O projeto avulso continua em 1 de propósito, para a versão anterior abrir o que a nova manda.
 
+**Arquivos congelados.** `test/fixtures/projeto_demo_1_5_0.json` e `planta_demo_1_5_0.json` são a demonstração gravada pelo código da 1.5.0. `test/models/formato_congelado_test.dart` lê cada um e grava de novo: tem de sair o mesmo conteúdo. Campo novo opcional não quebra o teste; mudar o que já existe quebra, e o conserto é migrar na leitura, nunca regravar o arquivo congelado (a versão nova ganha um arquivo novo ao lado).
+
 ### 10.5. Mudar um tutorial
 
 Textos em `lib/screens/tours.dart`. Mudou a trilha de verdade: suba o `version` dela — reaparece para todos. Todo passo responde "e se a tela estiver vazia?".
@@ -1346,6 +1365,16 @@ python tool/gerar_icone.py  regera os ícones
 node tool/gerar_docx.js     regera este documento em Word
 ```
 
+O GitHub Actions (`.github/workflows/ci.yml`) roda `flutter analyze` e `flutter test` a cada push e a cada pull request, no Flutter 3.47.5 em Windows (o mesmo ambiente em que a suíte é mantida).
+
+**Fotos das telas.** `test/capturas/capturas.dart` fotografa as telas principais em 360 × 780 dp com as fontes de verdade e a demonstração rodando (primeiro uso, projetos, operação com e sem comunicação nos dois temas, confirmação, teclado, editor, equipamento, regras, registros, ajustes). Não entra na suíte (o nome não termina em `_test.dart`):
+
+```
+CAPTURAS_DIR=C:/pasta CAPTURAS_PREFIXO=antes flutter test test/capturas/capturas.dart
+```
+
+Serve para olhar antes e depois de mexer em visual; não substitui a conferência no aparelho.
+
 ## 11. Código crítico explicado
 
 ### 11.1. Um pedido por vez (`ModbusClientTcp.transact`)
@@ -1358,7 +1387,7 @@ Por área, ordena as variáveis pelo endereço e vai estendendo o bloco enquanto
 
 ### 11.3. Laço de varredura (`DeviceSession._loop`)
 
-Cada `start()` ganha um número de geração; um laço antigo que ainda esteja no meio de uma leitura percebe que foi substituído e termina — sem isso, fechar e reabrir a tela rápido deixaria dois laços varrendo juntos. O laço dorme sem variável em uso e acorda na hora por `wake()` (escrita, variável nova).
+Cada `start()` ganha um número de geração; um laço antigo que ainda esteja no meio de uma leitura percebe que foi substituído e termina — sem isso, fechar e reabrir a tela rápido deixaria dois laços varrendo juntos. O laço dorme sem variável em uso e acorda na hora por `wake()` (escrita, variável nova). A espera entre varreduras é um `Timer` cancelado quando o laço acorda antes: parar a sessão não deixa temporizador vivo. Qualquer erro da varredura, previsto ou não, cai em `_failed` (variáveis em "sem comunicação", nova tentativa com espera crescente): não existe caminho em que o laço termine com valores "bons" na tela.
 
 ### 11.4. 32 bits (`TagCodec._word32`)
 
@@ -1388,6 +1417,13 @@ Pinta um retângulo escuro na tela inteira menos (`PathOperation.difference`) o 
 | Arquivo | O que cobre |
 |---|---|
 | `test/core/modbus_pdu_test.dart` | Montagem de pedidos, limites, respostas de exceção, lógica do escravo. |
+| `test/runtime/chao_de_fabrica_test.dart` | Chão de fábrica contra o servidor Modbus de verdade por socket: CLP desligado e religado (último valor guardado, hora da última leitura, volta sozinho), CLP que nunca respondeu, resposta atrasada; valor velho ao reabrir a tela e ao voltar do segundo plano; erro inesperado do driver sem matar a varredura; escrita com um pedido só, gravada com resposta perdida (incerta, sem repetir), CLP desligado (certa), fora da faixa sem pedido nenhum. |
+| `test/widgets/escrita_segura_test.dart` | O mesmo na tela: dois toques seguidos = uma pergunta e um pedido, com e sem confirmação; "Sem confirmação" × "Não gravou"; hora da última leitura na faixa sem mover o botão, sumindo na volta; valor de visita anterior esmaecido; tecla de apagar do teclado numérico. |
+| `test/widgets/rotulo_sem_corte_test.dart` | As duas telas da demonstração em 320, 360, 375, 390 e 412 dp com a fonte de verdade: nenhum texto passa do limite de linhas (o rótulo "AJUSTE DE VELOCIDADE" sumia pela metade de 360 a 390 dp). |
+| `test/models/formato_congelado_test.dart` | Arquivos da 1.5.0 congelados em `test/fixtures/`: projeto avulso e planta lidos e gravados de volta iguais, projeto avulso abrindo como planta, chave desconhecida da tela preservada, versão mais nova recusada (§10.4). |
+| `test/arquitetura_test.dart` | Ordem das camadas de `lib/` pelas importações, com as exceções conhecidas listadas (§2.1). |
+| `test/core/tema_contraste_test.dart` | Contraste das cores do tema nos dois temas (WCAG AA, 4,5:1): texto principal e secundário em todas as camadas, cor de estado como letra (`Ind.textFor`) sobre fundo, cartão e selo, texto do botão principal. |
+| `test/widgets/falha_visivel_test.dart` | Projeto que não gravou: aviso na tela até uma gravação dar certo e nova tentativa ao ir para segundo plano; pedaço de tela que falhou ao desenhar mostra um aviso curto (`BrokenPart`), sem depender de tema. |
 | `test/core/modbus_client_tcp_test.dart` | Cliente TCP real × escravo Dart por socket: leitura/escrita, endereço inexistente, 50 pedidos paralelos, timeout, queda e reconexão, desconexão manual, IP morto, porta fechada = "recusou nesta porta". |
 | `test/runtime/tag_codec_test.dart` | 4 ordens de 32 bits, float, sinal, bit em registrador, listas, faixa, vírgula brasileira, formatação; escala ida e volta (÷ 10, deslocamento 4–20 mA, lista), passo e faixa na unidade da tela, casas implícitas, JSON; texto ASCII (zero final, bytes trocados, caractere inválido, só leitura). |
 | `test/core/local_network_test.dart` | Faixa de IP, rede privada, diagnóstico do teste de conexão ("redes diferentes", "sem Wi-Fi"), rótulo da rede e leitura do mapa vindo do Android. |

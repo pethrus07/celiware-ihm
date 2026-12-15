@@ -22,7 +22,8 @@ aparelho; ver "Conversão"), `fonts/` (IBM Plex, licença em `fonts/OFL.txt`),
 `img/` (prints em WebP, a imagem de compartilhamento, o selo oficial da Google
 Play `google-play-pt-br.svg` e o QR `qr-play.svg`),
 `favicon.svg`/`favicon.ico`/`apple-touch-icon.png`, `sitemap.xml`,
-`robots.txt` e `_headers` (cabeçalhos e cache no Cloudflare Pages).
+`robots.txt`, `_headers` (cabeçalhos e cache no Cloudflare) e `.assetsignore`
+(o que fica na pasta e não vai ao ar: este README).
 
 Ícones: `python tool/gerar_icone.py` regera `favicon.ico` e
 `apple-touch-icon.png` e acerta a cor do arco em `favicon.svg` e no logo em SVG
@@ -187,14 +188,16 @@ dos arquivos só para levar `www.wareiot.com.br` a `wareiot.com.br` (301); a zon
 HTTPS" ligado. Plano de divulgação e números: `docs/DIVULGACAO.md`.
 
 Endereço provisório: `https://ware-iot.ryzecode.workers.dev`. Os `_headers`
-valem igual (cabeçalhos de segurança, cache, `noindex` neste README).
+valem igual (cabeçalhos de segurança, HSTS de um ano sem subdomínios, cache).
+Este README não é publicado (`.assetsignore`): depois da próxima publicação,
+`/README.md` responde a página de erro.
 
 **Domínio próprio (wareiot.com.br).** O domínio precisa estar na mesma conta
 da Cloudflare (Add a domain, plano Free) com os nameservers dela na Hostinger;
 depois, no Worker `ware-iot`: Settings → Domains & Routes → Add → Custom
 domain → `wareiot.com.br` (e `www.wareiot.com.br`).
 
-O Pages serve `como-conectar.html` em `/como-conectar`; os links internos já
+O Cloudflare serve `como-conectar.html` em `/como-conectar`; os links internos já
 usam esse formato. A `404.html` aparece sozinha em endereços que não existem.
 
 ## Depois de publicar

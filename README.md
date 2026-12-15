@@ -82,7 +82,7 @@ flutter test      # protocols, real localhost sockets, codecs, runtime, screens
 flutter analyze   # must answer "No issues found"
 ```
 
-There is no CI.
+GitHub Actions runs both on every push and pull request (`.github/workflows/ci.yml`).
 
 ## Folders
 
@@ -112,7 +112,10 @@ technical description is in [docs/ARQUITETURA.md](docs/ARQUITETURA.md). What com
 ## Decisions and known limits
 
 - The app is never a machine safety function. Rules between machines only propose an action.
-- Without communication, the last value stays on screen, dimmed. It never turns into zero.
+- Without communication, the last value stays on screen, dimmed, next to the time of the last
+  reading. It never turns into zero.
+- A write with no answer from the device is reported as "no confirmation", not as "not
+  written", and the app never repeats the command by itself.
 - Scope: only what lives inside the app. No login, server, cloud or licensing.
 - None of the newer protocols (S7, OPC UA, MQTT, serial, HTTP, cameras) had been tested on real
   equipment by 2026-11-01; only against simulators and test servers.

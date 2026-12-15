@@ -6,7 +6,7 @@ import '../comm/comm_error.dart';
 
 /// Falha de comunicação com um equipamento HTTP.
 class HttpCommError extends CommError {
-  const HttpCommError(super.message, this.userMessage, {this.refused = false, this.status});
+  const HttpCommError(super.message, this.userMessage, {this.refused = false, this.status, this.uncertain = false});
 
   @override
   final String userMessage;
@@ -20,6 +20,10 @@ class HttpCommError extends CommError {
   /// O código HTTP, quando a falha é uma resposta (401, 403, 500…).
   final int? status;
 
+  /// A requisição saiu e a resposta não veio a tempo.
+  @override
+  final bool uncertain;
+
   static const String timeoutText = 'tempo esgotado: o equipamento não respondeu';
   static const String refusedText = 'o equipamento recusou a conexão nesta porta';
   static const String badCredentials = '401: o equipamento recusou o usuário ou a senha';
@@ -28,7 +32,7 @@ class HttpCommError extends CommError {
   static const String tls = 'o certificado HTTPS do equipamento não é confiável';
   static const String missingSecret = 'a senha deste equipamento não está neste aparelho: abra o equipamento e digite de novo';
 
-  const HttpCommError.timeout(String detail) : this(detail, timeoutText);
+  const HttpCommError.timeout(String detail) : this(detail, timeoutText, uncertain: true);
   const HttpCommError.refusedPort(String detail) : this(detail, refusedText, refused: true);
   const HttpCommError.noConnection(String detail) : this(detail, 'sem conexão com o equipamento');
   const HttpCommError.tlsFailure(String detail) : this(detail, tls, refused: true);

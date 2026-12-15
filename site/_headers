@@ -1,6 +1,8 @@
-# Cabeçalhos do Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/headers/)
+# Cabeçalhos dos arquivos estáticos do Worker no Cloudflare
+# (https://developers.cloudflare.com/workers/static-assets/headers/)
 
 /*
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
@@ -23,7 +25,3 @@
 # Trechos do vídeo: mesmo critério das imagens.
 /video/*
   Cache-Control: public, max-age=604800
-
-# Documentação do repositório publicada junto: fora dos buscadores.
-/README.md
-  X-Robots-Tag: noindex

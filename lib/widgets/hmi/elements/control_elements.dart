@@ -201,7 +201,9 @@ class _ButtonElementState extends State<ButtonElement> {
     try {
       await AppScope.of(context).runtime.press(tag.id);
     } on CommError catch (err) {
-      if (mounted) WriteActions.toast(context, 'Não gravou: ${err.userMessage}.', error: true);
+      if (mounted) WriteActions.toast(context, WriteActions.failureText(err), error: true);
+    } on TagValueError catch (err) {
+      if (mounted) WriteActions.toast(context, err.message, error: true);
     }
   }
 
@@ -453,7 +455,7 @@ class _ButtonElementState extends State<ButtonElement> {
     }
 
     return Opacity(
-      opacity: r.quality == TagQuality.commLost ? 0.45 : 1,
+      opacity: r.isStale ? 0.45 : 1,
       child: Semantics(button: true, label: label, child: interactive),
     );
   }

@@ -135,7 +135,7 @@ class ModbusClientSerial extends ModbusClient {
     _rx.clear();
     // Antes de fechar: o pedido no ar libera a fila da linha dividida já,
     // sem esperar o tempo-limite.
-    _fail(const ModbusConnectionError('Desconectado'));
+    _fail(const ModbusConnectionError('Desconectado', midRequest: true));
     await link.close();
     linkState = ModbusLinkState.disconnected;
   }
@@ -143,7 +143,7 @@ class ModbusClientSerial extends ModbusClient {
   void _onClosed(String reason) {
     _log.warning('$label: $reason');
     _rx.clear();
-    _fail(ModbusConnectionError(reason));
+    _fail(ModbusConnectionError(reason, midRequest: true));
     if (!_manualDisconnect) linkState = ModbusLinkState.lost;
   }
 

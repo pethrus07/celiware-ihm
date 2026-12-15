@@ -568,6 +568,13 @@ class ProjectController extends ChangeNotifier {
     _saveTimer = Timer(const Duration(milliseconds: 400), () => unawaited(_saveNow()));
   }
 
+  /// A última gravação do projeto falhou (aparelho sem espaço, pasta sem
+  /// permissão): o que está na tela ainda NÃO está guardado. Volta a falso
+  /// quando uma gravação dá certo. A raiz do app mostra o aviso — gravação
+  /// que falha não passa em silêncio.
+  final ValueNotifier<bool> saveFailed = ValueNotifier(false);
+  bool _closed = false;
+
   Future<void> _saveNow() async {
     _saveTimer?.cancel();
     _saveTimer = null;
@@ -575,14 +582,17 @@ class ProjectController extends ChangeNotifier {
       await repository.save(_project);
       final id = _openId;
       if (id != null) await library?.touch(id, _project);
+      if (!_closed) saveFailed.value = false;
     } catch (e) {
       _log.severe('Falha ao salvar o projeto: $e');
+      if (!_closed) saveFailed.value = true;
     }
   }
 
-  /// Garante que nada ficou pendente (app indo para segundo plano).
+  /// Garante que nada ficou pendente (app indo para segundo plano). Tenta
+  /// de novo a gravação que falhou.
   Future<void> flush() async {
-    if (_saveTimer != null) await _saveNow();
+    if (_saveTimer != null || saveFailed.value) await _saveNow();
   }
 
   // ── Edições ──────────────────────────────────────────────────────────────────
@@ -625,7 +635,9 @@ class ProjectController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _closed = true;
     _saveTimer?.cancel();
+    saveFailed.dispose();
     super.dispose();
   }
 }

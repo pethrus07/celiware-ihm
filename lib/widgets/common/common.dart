@@ -65,6 +65,29 @@ class SectionHeader extends StatelessWidget {
       );
 }
 
+/// O que aparece no lugar de um pedaço da tela que não pôde ser desenhado
+/// (`ErrorWidget.builder`, no app publicado). Não depende de tema, de
+/// direção de texto nem de nada acima dele: o erro pode ter sido lá.
+class BrokenPart extends StatelessWidget {
+  const BrokenPart({super.key});
+
+  static const text = 'Esta parte não pôde ser mostrada.';
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: ColoredBox(
+          color: Ind.surface,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(text, textAlign: TextAlign.center, style: TextStyle(fontFamily: Ind.sans, color: Ind.textDim, fontSize: 13, height: 1.3, decoration: TextDecoration.none)),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Selo de comunicação de um equipamento, ao vivo.
 ///
 /// Verde = respondendo; âmbar = conectando; vermelho = sem comunicação (com o
@@ -102,6 +125,9 @@ class LinkChip extends StatelessWidget {
     );
   }
 
+  /// [color] pinta o fundo e a borda; o ícone e o texto usam a versão
+  /// legível dela ([Ind.textFor]): no tema claro o verde e o vermelho de
+  /// preenchimento não chegam a 4,5:1 como letra.
   Widget _chip(Color color, String text, IconData icon) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
@@ -110,15 +136,82 @@ class LinkChip extends StatelessWidget {
           border: Border.all(color: color.withValues(alpha: 0.5)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: color),
+          Icon(icon, size: 14, color: Ind.textFor(color)),
           const SizedBox(width: 5),
-          Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600))),
+          Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: Ind.textFor(color), fontSize: 12, fontWeight: FontWeight.w600))),
         ]),
       );
 }
 
 /// "sem conexão" → "Sem conexão".
 String capitalized(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+/// "Última leitura 14:32:05" — de quando são os valores que a tela mostra
+/// esmaecidos. Aparece só quando algum dos [devices] parou de responder
+/// depois de já ter lido; some quando todos voltam. Com mais de um parado,
+/// vale a leitura mais antiga (o pior caso do que está na tela).
+///
+/// Fica presa à direita do selo, na faixa de altura fixa do topo: aparecer e
+/// sumir não empurra a tela (um botão nunca muda de lugar embaixo do dedo).
+class LastReadNote extends StatelessWidget {
+  const LastReadNote({super.key, required this.devices});
+  final List<Device> devices;
+
+  /// "14:32:05" no mesmo dia; "03/12 14:32" quando a leitura é de outro dia.
+  static String format(DateTime at, {DateTime? now}) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final today = now ?? DateTime.now();
+    final sameDay = at.year == today.year && at.month == today.month && at.day == today.day;
+    return sameDay ? '${two(at.hour)}:${two(at.minute)}:${two(at.second)}' : '${two(at.day)}/${two(at.month)} ${two(at.hour)}:${two(at.minute)}';
+  }
+
+  /// A leitura boa mais antiga entre os equipamentos sem comunicação (nulo:
+  /// todos respondendo, ou o que parou nunca chegou a ler).
+  static DateTime? oldest(Iterable<DeviceHealth> healths) {
+    DateTime? at;
+    for (final h in healths) {
+      final ok = h.lastOkAt;
+      if (h.online || h.message.isEmpty || ok == null) continue;
+      if (at == null || ok.isBefore(at)) at = ok;
+    }
+    return at;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final runtime = AppScope.of(context).runtime;
+    return ValueListenableBuilder<int>(
+      valueListenable: runtime.sessionsRevision,
+      builder: (context, _, _) {
+        final healths = [for (final d in devices) ?runtime.health(d.id)];
+        if (healths.isEmpty) return const SizedBox.shrink();
+        return ListenableBuilder(
+          listenable: Listenable.merge(healths),
+          builder: (context, _) {
+            final at = oldest(healths.map((h) => h.value));
+            if (at == null) return const SizedBox.shrink();
+            final time = format(at);
+            return Semantics(
+              label: 'Sem comunicação. Última leitura às $time',
+              excludeSemantics: true,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text('Última leitura', style: TextStyle(color: Ind.textDim, fontSize: 11, height: 1.2)),
+                    Text(time, style: Ind.number(15, color: Ind.text).copyWith(height: 1.15, letterSpacing: 0)),
+                  ]),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
 
 /// Depois de abrir um "Mais opções", rola a tela até ele: aberto no pé da
 /// tela, o conteúdo novo ficava escondido atrás do botão Salvar e parecia que

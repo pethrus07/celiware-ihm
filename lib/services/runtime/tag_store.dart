@@ -43,11 +43,27 @@ class TagReading {
   /// Motivo, quando [quality] é um problema (texto para o operador).
   final String message;
 
+  /// Quando o valor foi lido do equipamento. Numa queda ([degrade]) continua
+  /// sendo a hora da **última leitura boa** — é o que a tela mostra em
+  /// "última leitura 14:32:05".
   final DateTime? at;
 
   bool get isGood => quality == TagQuality.good;
 
+  /// O que a tela tem **não é de agora**: a comunicação caiu, ou é a leitura
+  /// de uma visita anterior esperando a primeira leitura nova ([expire]). A
+  /// tela mostra esmaecido — valor velho nunca aparece como atual.
+  bool get isStale => quality == TagQuality.commLost || (quality == TagQuality.waiting && value != null);
+
   static const TagReading waiting = TagReading();
+
+  /// Motivo de uma leitura antiga que espera a leitura nova.
+  static const String expiredMessage = 'esperando a leitura nova';
+
+  /// A mesma leitura, já não tratada como atual: fica o valor e a hora dele,
+  /// a qualidade volta a "esperando" até o equipamento responder de novo.
+  /// Não é queda de comunicação (não dispara o alarme de comunicação).
+  TagReading expire() => TagReading(value: value, quality: TagQuality.waiting, message: expiredMessage, at: at);
 
   /// Mantém o último valor e só troca a qualidade (queda de comunicação).
   TagReading degrade(TagQuality q, String msg) =>

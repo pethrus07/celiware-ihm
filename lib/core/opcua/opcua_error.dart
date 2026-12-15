@@ -63,6 +63,10 @@ class OpcUaTimeout extends OpcUaError {
 
   @override
   String get userMessage => 'sem resposta do servidor OPC UA';
+
+  /// O pedido saiu; só a resposta é que não veio.
+  @override
+  bool get uncertain => true;
 }
 
 /// A resposta chegou, mas não é o que a norma diz (mensagem cortada, tipo

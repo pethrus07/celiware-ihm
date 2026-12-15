@@ -1,0 +1,23 @@
+# Regras de edição do repositório (https://editorconfig.org).
+# O fim de linha fica por conta do git (LF no repositório).
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Em Markdown, dois espaços no fim da linha são quebra de linha.
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{py,kt,kts,gradle,ps1}]
+indent_size = 4
+
+# Gerados ou de terceiros: não reformatar.
+[{pubspec.lock,tool/package-lock.json,site/fonts/**,windows/**}]
+indent_size = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
